@@ -74,8 +74,9 @@ def get_remaining_meal_voucher_ceiling(
 
     spent_today = spent_as_tr + spent_as_main
     remaining_ceiling = max(Decimal("0.00"), limit - spent_today)
+    available_balance = max(Decimal("0.00"), bank_account.current_balance)
 
-    return min(remaining_ceiling, bank_account.current_balance)
+    return min(remaining_ceiling, available_balance)
 
 
 def advance_date(start_date: datetime.date, months_to_add: int) -> datetime.date:

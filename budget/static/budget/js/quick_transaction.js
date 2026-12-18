@@ -148,13 +148,9 @@ function initQuickTransactionForm() {
       if (trMaxBadge) trMaxBadge.textContent = `Dispo: ${trRemaining.toFixed(2).replace(".", ",")} €`;
 
       // 2. Initialisation intelligente du montant TR imputé
-      if (trAmountInput) {
-        // Si l'utilisateur n'a encore rien saisi ou si c'est la toute première sélection automatique
-        // on pré-remplit avec le maximum possible (soit le montant total de la transaction, soit le plafond dispo)
-        if (!trAmountInput.dataset.userEdited) {
-          const suggestedAmount = Math.min(totalAmount, trRemaining);
-          trAmountInput.value = suggestedAmount.toFixed(2);
-        }
+      if (trAmountInput && !trAmountInput.dataset.userEdited) {
+        const suggestedAmount = Math.max(0, Math.min(totalAmount, trRemaining));
+        trAmountInput.value = suggestedAmount.toFixed(2);
       }
 
       // 3. Calculs des restes
