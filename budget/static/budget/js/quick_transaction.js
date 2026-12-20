@@ -47,6 +47,7 @@ function initQuickTransactionForm() {
     document.querySelector('select[name="tr_fallback_account"]') ||
     document.querySelector('select[name="ui_fallback_account"]');
   const splitBreakdown = document.getElementById("tr-split-breakdown");
+  const trFallbackWrapper = document.getElementById("tr-fallback-wrapper");
   const trAmountInput = document.getElementById("meal_voucher_amount_input");
   const hiddenTrAccountId = document.getElementById("meal_voucher_account_id");
   const hiddenTrAmount = document.getElementById("meal_voucher_amount");
@@ -141,7 +142,7 @@ function initQuickTransactionForm() {
     const totalAmount = parseFloat(hiddenTotalAmountInput ? hiddenTotalAmountInput.value : 0) || 0;
 
     if (txType === "EXPENSE" && selectedTrAcc) {
-      // 1. Toujours afficher la ventilation si un compte TR est sélectionné
+      // 1. Toujours afficher l'encart TR (montant TR + badge dispo)
       if (splitBreakdown) splitBreakdown.classList.remove("hidden");
 
       const trRemaining = selectedTrAcc.remaining;
@@ -160,27 +161,43 @@ function initQuickTransactionForm() {
       const remDisplay = document.getElementById("tr-split-remaining-display");
       if (remDisplay) remDisplay.textContent = remainingForFallback.toFixed(2).replace(".", ",") + " €";
 
-      mainSelect.name = "ui_main_account";
-      if (fallbackSelect) fallbackSelect.name = "expense_account";
+      // 4. Afficher le compte relais uniquement si dépassement OU modification manuelle du montant TR
+      const isExceeding = totalAmount > trRemaining;
+      const isUserEdited = trAmountInput && trAmountInput.dataset.userEdited === "true";
+      const showFallback = isExceeding || isUserEdited;
 
-      // Sélection par défaut du relais
-      if (fallbackSelect) {
-        const fallbackVal = fallbackSelect.value;
-        if (!fallbackVal || fallbackVal === selectedTrAcc.id) {
-          const defaultFallbackId = selectedTrAcc.fallback_id || "";
-          if (fallbackSelect.tomselect && defaultFallbackId) {
-            fallbackSelect.tomselect.setValue(defaultFallbackId, true);
-          } else if (defaultFallbackId) {
-            fallbackSelect.value = defaultFallbackId;
+      if (trFallbackWrapper) {
+        trFallbackWrapper.classList.toggle("hidden", !showFallback);
+      }
+
+      // 5. Bascule du compte principal soumis au backend uniquement s'il y a un reste à prélever
+      if (showFallback && remainingForFallback > 0) {
+        mainSelect.name = "ui_main_account";
+        if (fallbackSelect) fallbackSelect.name = "expense_account";
+
+        // Sélection par défaut du relais
+        if (fallbackSelect) {
+          const fallbackVal = fallbackSelect.value;
+          if (!fallbackVal || fallbackVal === selectedTrAcc.id) {
+            const defaultFallbackId = selectedTrAcc.fallback_id || "";
+            if (fallbackSelect.tomselect && defaultFallbackId) {
+              fallbackSelect.tomselect.setValue(defaultFallbackId, true);
+            } else if (defaultFallbackId) {
+              fallbackSelect.value = defaultFallbackId;
+            }
           }
         }
+      } else {
+        mainSelect.name = "expense_account";
+        if (fallbackSelect) fallbackSelect.name = "ui_fallback_account";
       }
 
       if (hiddenTrAccountId) hiddenTrAccountId.value = selectedTrAcc.id;
       if (hiddenTrAmount) hiddenTrAmount.value = currentTrAmount.toFixed(2);
     } else {
-      // Compte classique : on masque la ventilation
+      // Compte classique : on masque tout
       if (splitBreakdown) splitBreakdown.classList.add("hidden");
+      if (trFallbackWrapper) trFallbackWrapper.classList.add("hidden");
 
       mainSelect.name = "expense_account";
       if (fallbackSelect) fallbackSelect.name = "ui_fallback_account";
@@ -213,7 +230,8 @@ function initQuickTransactionForm() {
 
       // 2. Exécuter l'ancienne logique de fallback si nécessaire
       const selectedTrAcc = getTrAccount(mainSelect ? mainSelect.value : null);
-      if (selectedTrAcc && fallbackSelect) {
+      const currentTrVal = Math.max(0, parseFloat(trAmountInput ? trAmountInput.value : 0) || 0);
+      if (selectedTrAcc && totalAmountVal - currentTrVal > 0 && fallbackSelect) {
         const fallbackValue = fallbackSelect.value;
         if (fallbackValue && fallbackValue !== selectedTrAcc.id) {
           if (mainSelect.tomselect) {

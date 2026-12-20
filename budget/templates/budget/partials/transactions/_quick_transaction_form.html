@@ -103,7 +103,7 @@
                      placeholder="0.00" />
             </div>
 
-            <div>
+            <div id="tr-fallback-wrapper" class="hidden">
               {% include "budget/components/account_select.html" with label="Compte relais (Reste)" name="tr_fallback_account" options=accounts selected="" %}
               <div class="mt-1 text-[10px] text-slate-400 font-medium">
                 Reste prélevé : <strong id="tr-split-remaining-display" class="text-action-warning">0,00 €</strong>
