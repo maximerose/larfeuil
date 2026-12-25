@@ -5,3 +5,4 @@ extend-exclude = ["**/migrations/*"]
 [tool.ruff.lint.per-file-ignores]
 # Alternative : ignorer uniquement la règle RUF012 dans les migrations
 "**/migrations/*" = ["RUF012"]
+"manage.py" = ["EXE001"]
